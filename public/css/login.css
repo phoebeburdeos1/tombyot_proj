@@ -1,0 +1,26 @@
+body.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #ffd1d9 0%, #c5f3ef 0%, #e6a0a7 50%, #d3d3d3 100%);
+}
+
+.login-card {
+  width: 420px;
+  backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 16px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+  padding: 28px 24px;
+}
+
+.login-title {
+  font-weight: 700;
+  text-align: center;
+}
+
+.login-icon {
+  font-size: 42px;
+  text-align: center;
+}

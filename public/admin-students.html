@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Management</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body{min-height:100vh;background:linear-gradient(180deg,#ffd1dc 0%,#f1f1f1 60%,#d9d9d9 100%);font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+    .shell{display:grid;grid-template-columns:280px 1fr;gap:20px;padding:24px}
+    .sidebar{background:#ffffffee;backdrop-filter:blur(6px);border-radius:14px;padding:18px 16px;box-shadow:0 6px 16px rgba(0,0,0,.08);display:flex;flex-direction:column;justify-content:space-between}
+    .brand{font-weight:800;letter-spacing:.5px}
+    .brand .accent{color:#ff4fb6}
+    .nav-title{font-weight:600;background:#f2f2f2;padding:10px 12px;border-radius:10px;margin-bottom:8px}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#333;text-decoration:none;margin:4px 0}
+    .nav-item:hover{background:#f7f7f7}
+    .admin-footer{border-top:1px dashed #e8e8e8;padding-top:14px}
+    .badge-role{font-size:11px;background:#efefef;border-radius:20px;padding:2px 8px;color:#555}
+    .content{padding:6px}
+    .cardx{background:#fff;border-radius:12px;padding:16px;box-shadow:0 6px 16px rgba(0,0,0,.07)}
+    /* Table polish */
+    table thead th{background:#efefef}
+    table tbody tr:nth-child(even){background:#f8f5f7}
+    table tbody tr.table-active{outline:2px solid #4f46e5; outline-offset:-2px; background:#eef2ff}
+    /* Status pill */
+    .status-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
+    .status-active{background:#e8f7ec;color:#15803d}
+    .status-inactive{background:#fdecec;color:#b91c1c}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Sidebar (brand + nav) -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand h4 mb-3"><span class="accent">FENK</span>ABLE UNIVERSITY</div>
+        <div class="nav-title">System Overview</div>
+        <nav class="mb-3">
+          <a class="nav-item" href="/admin">🏠 Dashboard</a>
+          <a class="nav-item" href="/admin/students" style="background:#f7f7f7">👥 Student Management</a>
+          <a class="nav-item" href="/admin/faculty">👥 Faculty Management</a>
+          <a class="nav-item" href="/admin/report">📄 Report</a>
+          <a class="nav-item" href="/admin/settings">⚙️ System Settings</a>
+        </nav>
+      </div>
+      <div class="admin-footer small">
+        <div class="fw-semibold">Administrator</div>
+        <div class="badge-role">Admin</div>
+        <a class="d-inline-block mt-2 text-danger" href="/logout" onclick="event.preventDefault();fetch('/logout',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-TOKEN':document.querySelector('meta[name=csrf-token]')?.content||''}}).then(()=>location.href='/login');">↪ Sign Out</a>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="content">
+      <div class="wrap container-fluid p-0">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h4 class="m-0">Student Management</h4>
+        <div class="text-muted small">Manage student records and enrollment</div>
+      </div>
+      <div class="d-flex gap-2">
+        <button id="archiveBtn" class="btn btn-success">Archive</button>
+        <button id="archiveSelectedBtn" class="btn btn-outline-danger">Archive Selected</button>
+        <button id="addBtn" class="btn btn-dark">+ Add Student</button>
+      </div>
+    </div>
+
+    <div class="cardx mb-3">
+      <div class="d-flex gap-2 mb-3">
+        <input id="q" class="form-control" placeholder="Search..." />
+        <select id="course" class="form-select" style="max-width:220px"></select>
+        <button id="searchBtn" class="btn btn-primary">Search</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle" id="studentsTable">
+          <thead><tr><th>Student ID</th><th>Full Name</th><th>Email</th><th>Course</th><th>Status</th></tr></thead>
+          <tbody id="rows"><tr><td colspan="5" class="text-muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+      </div>
+
+      <!-- Modals kept at end of main -->
+    <!-- Add Student Modal -->
+    <div class="modal" tabindex="-1" id="addModal">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header"><h5 class="modal-title">Add Student</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-md-6"><label class="form-label">Full Name<input id="m_full_name" class="form-control"></label></div>
+              <div class="col-md-6"><label class="form-label">Course<select id="m_course" class="form-select"></select></label></div>
+              <div class="col-md-6"><label class="form-label">Sex<select id="m_sex" class="form-select"></select></label></div>
+              <div class="col-md-6"><label class="form-label">Department<select id="m_department" class="form-select"></select></label></div>
+              <div class="col-md-6"><label class="form-label">Birthdate<input id="m_birthdate" type="date" class="form-control"></label></div>
+              <div class="col-md-6"><label class="form-label">Academic Year<input id="m_academic_year" class="form-control" placeholder="2024-2025"></label></div>
+              <div class="col-md-6"><label class="form-label">Email<input id="m_email" type="email" class="form-control"></label></div>
+              <div class="col-md-6"><label class="form-label">Contact Number<input id="m_contact_number" class="form-control"></label></div>
+              <div class="col-12"><label class="form-label">Address<input id="m_address" class="form-control"></label></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-primary" id="saveStudent">Add Student</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Archived Students Modal -->
+    <div class="modal" tabindex="-1" id="archivedModal">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header"><h5 class="modal-title">Archived Students</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+          <div class="modal-body">
+            <div class="table-responsive">
+              <table class="table table-sm table-hover align-middle" id="archivedTable">
+                <thead><tr><th>Student ID</th><th>Full Name</th><th>Email</th><th>Course</th><th>Archived At</th><th></th></tr></thead>
+                <tbody id="archivedRows"><tr><td colspan="6" class="text-muted">Loading…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="d-flex justify-content-end mt-3">
+      <a href="/admin" class="btn btn-outline-secondary">← Back to Dashboard</a>
+    </div>
+    </main>
+  </div>
+
+  <script src="/js/admin-shared.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    let selectedId = null;
+    async function loadMeta(){
+      try{
+        const [cs, deps, sexes] = await Promise.all([
+          api('/api/meta/courses'), api('/api/meta/departments'), api('/api/meta/sexes')
+        ]);
+        const sel = document.getElementById('course');
+        sel.innerHTML = '<option value="">All Courses</option>' + cs.data.map(c=>`<option value="${c.code}">${c.name}</option>`).join('');
+        // modal selects
+        const mCourse = document.getElementById('m_course');
+        mCourse.innerHTML = '<option value="">Select Course</option>' + cs.data.map(c=>`<option value="${c.code}">${c.name}</option>`).join('');
+        const mDep = document.getElementById('m_department');
+        mDep.innerHTML = '<option value="">Select Department</option>' + deps.data.map(d=>`<option value="${d.code}">${d.name}</option>`).join('');
+        const mSex = document.getElementById('m_sex');
+        mSex.innerHTML = '<option value="">Select Sex</option>' + sexes.data.map(s=>`<option>${s}</option>`).join('');
+
+        // Filter course options based on selected department
+        const allCourses = cs.data;
+        mDep.addEventListener('change', (e) => {
+          const dept = e.target.value;
+          const filtered = dept ? allCourses.filter(c => c.department === dept) : allCourses;
+          mCourse.innerHTML = '<option value="">Select Course</option>' + filtered.map(c=>`<option value="${c.code}">${c.name}</option>`).join('');
+        });
+      }catch{}
+    }
+    async function loadStudents(){
+      const q = document.getElementById('q').value.trim();
+      const course = document.getElementById('course').value;
+      const url = '/api/students' + (q||course?`?${new URLSearchParams({q,course}).toString()}`:'');
+      const res = await api(url);
+      const tb = document.getElementById('rows');
+      if(!res || !res.data || res.data.length===0){ tb.innerHTML = '<tr><td colspan="5" class="text-muted">No records</td></tr>'; return; }
+      tb.innerHTML = res.data.map(r=>{
+        const st = (r.status||'').toLowerCase();
+        const cls = st==='active'?'status-pill status-active':'status-pill status-inactive';
+        return `<tr data-id="${r.id||''}"><td>${r.student_id||''}</td><td>${r.full_name||((r.first_name||'')+' '+(r.last_name||''))}</td><td>${r.email||''}</td><td>${r.course||''}</td><td><span class="${cls}">${r.status||''}</span></td></tr>`;
+      }).join('');
+      // selection
+      selectedId = null;
+      document.querySelectorAll('#studentsTable tbody tr').forEach(tr=>{
+        tr.addEventListener('click',()=>{
+          document.querySelectorAll('#studentsTable tbody tr').forEach(x=>x.classList.remove('table-active'));
+          tr.classList.add('table-active');
+          selectedId = tr.getAttribute('data-id');
+        });
+      });
+    }
+    document.getElementById('searchBtn').addEventListener('click', loadStudents);
+    // Add modal handling
+    const addModal = new bootstrap.Modal(document.getElementById('addModal'));
+    document.getElementById('addBtn').addEventListener('click', ()=> addModal.show());
+    document.getElementById('saveStudent').addEventListener('click', async ()=>{
+      const payload = {
+        full_name: document.getElementById('m_full_name').value.trim(),
+        sex: document.getElementById('m_sex').value,
+        birthdate: document.getElementById('m_birthdate').value,
+        email: document.getElementById('m_email').value,
+        contact_number: document.getElementById('m_contact_number').value,
+        address: document.getElementById('m_address').value,
+        course: document.getElementById('m_course').value,
+        department: document.getElementById('m_department').value,
+        academic_year: document.getElementById('m_academic_year').value,
+        status: 'Active'
+      };
+      // basic client-side required fields
+      if (!payload.full_name || !payload.sex || !payload.email || !payload.course) {
+        alert('Please fill Full Name, Sex, Email, and Course.');
+        return;
+      }
+      const res = await api('/api/students', { method:'POST', body: JSON.stringify(payload) });
+      if (res && res.message) {
+        addModal.hide();
+        loadStudents();
+      } else if (res && res.errors) {
+        const firstKey = Object.keys(res.errors)[0];
+        alert(res.errors[firstKey][0] || 'Validation error');
+      } else {
+        // Fallback alert
+        alert('Could not add student. Ensure you are logged in and try again.');
+      }
+    });
+    // Archive button now opens Archived list modal with Restore actions
+    const archivedModal = new bootstrap.Modal(document.getElementById('archivedModal'));
+    async function loadArchived(){
+      const res = await api('/api/students-archived');
+      const tb = document.getElementById('archivedRows');
+      const rows = (res && res.data) ? res.data : [];
+      if(rows.length===0){ tb.innerHTML = '<tr><td colspan="6" class="text-muted">No archived students</td></tr>'; return; }
+      tb.innerHTML = rows.map(r=>`<tr data-id="${r.id}"><td>${r.student_id}</td><td>${r.full_name}</td><td>${r.email||''}</td><td>${r.course||''}</td><td>${r.deleted_at||''}</td><td><button class="btn btn-sm btn-primary restore-btn">Restore</button></td></tr>`).join('');
+      document.querySelectorAll('#archivedRows .restore-btn').forEach(btn=>{
+        btn.addEventListener('click', async (e)=>{
+          const tr = e.target.closest('tr');
+          const id = tr.getAttribute('data-id');
+          await api('/api/students/'+id+'/restore', { method:'POST', body: JSON.stringify({}) });
+          await loadArchived();
+          await loadStudents();
+        });
+      });
+    }
+    document.getElementById('archiveBtn').addEventListener('click', async ()=>{
+      await loadArchived();
+      archivedModal.show();
+    });
+    // Archive currently selected active record
+    document.getElementById('archiveSelectedBtn').addEventListener('click', async ()=>{
+      if(!selectedId){ alert('Select a student row first.'); return; }
+      if(!confirm('Archive selected student?')) return;
+      const res = await api('/api/students/'+selectedId, { method:'DELETE' });
+      if(res && res.message){ loadStudents(); }
+    });
+    loadMeta().then(loadStudents);
+  </script>
+</body>
+</html>

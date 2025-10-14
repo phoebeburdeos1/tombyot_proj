@@ -10,10 +10,7 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::disableForeignKeyConstraints();
-        Schema::dropIfExists('students');
-        Schema::dropIfExists('instructors');
-        Schema::enableForeignKeyConstraints();
+        return; // no-op
     }
 
     /**
